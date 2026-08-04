@@ -16,25 +16,37 @@ int main(void)
 		printf("myshell> ");
 	
 		fgets(buffer, sizeof(buffer), stdin);
-	
-		char *token = strtok(buffer," ");
 		
+		//removes newLine 
+		buffer [strcspn(buffer, "\n")] = '\0';
+		
+		//tokenize on space
+		char *token = strtok(buffer," ");
+
+
+		int index = 0;
+		char *args[10];  //max number of arguments that the shell can save
 
 		while (token != NULL)
 		{
 		
-			
+			args[index] = token;
+			index++;
+
 			token = strtok(NULL, " ");
 			
 		}
+		args[index] = NULL;
 		
 		pid_t pid = fork();
 
 		if (pid == 0)
 		{
 			//child process
-			char *args[] = {"ls", NULL};
-			execvp("ls",args);
+			
+			execvp(args[0], args);
+			perror("execvp failed");
+			return 1;
 		}
 		else if (pid >0)
 		{
