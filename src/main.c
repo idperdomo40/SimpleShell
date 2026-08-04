@@ -14,12 +14,12 @@ int main(void)
 	{
 
 		printf("myshell> ");
-	
+
 		fgets(buffer, sizeof(buffer), stdin);
-		
-		//removes newLine 
+
+		//removes newLine
 		buffer [strcspn(buffer, "\n")] = '\0';
-		
+
 		//tokenize on space
 		char *token = strtok(buffer," ");
 
@@ -29,21 +29,48 @@ int main(void)
 
 		while (token != NULL)
 		{
-		
+
 			args[index] = token;
 			index++;
 
 			token = strtok(NULL, " ");
-			
+
 		}
 		args[index] = NULL;
-		
+
+
+		if (args[0] == NULL)
+		{
+			continue;
+		}
+
+
+		if (strcmp(args[0], "exit") == 0)
+		{
+			running = 0;
+			continue;
+		}
+		else if (strcmp(args[0], "cd") == 0)
+		{
+			if (args[1] == NULL)
+			{
+				printf("cd: missing argument\n");
+			}
+			else if (chdir(args[1]) != 0)
+			{
+				perror("cd failed");
+			}
+
+			continue;
+		}
+
+
 		pid_t pid = fork();
 
 		if (pid == 0)
 		{
 			//child process
-			
+
 			execvp(args[0], args);
 			perror("execvp failed");
 			return 1;
