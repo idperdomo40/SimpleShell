@@ -88,7 +88,58 @@ int main(void)
 		}
 		else
 		{
-			executeCommand(args);
+			//executeCommand(args);  disabled temp for pipes testing
+
+			int fd[2];
+
+			if (pipe(fd) ==  -1)
+			{
+				perror("pipe failed");
+				continue;
+			}
+
+			pid_t pid1 = fork();
+
+			pid_t pid2;
+
+			if (pid1 == 0)
+			{
+				dup2(fd[1], STDOUT_FILENO);
+
+				close(fd[0]);
+				close(fd[1]);
+
+				char *command1[] = {"ls",NULL};
+
+				execvp(command1[0], command1);
+
+				perror("execvp failed");
+				exit(1);
+			}
+			else
+			{
+				pid2 = fork();
+
+				if (pid2 == 0)
+				{
+					dup2(fd[0], STDIN_FILENO);
+					
+					close(fd[1]);
+					close(fd[0]);
+
+					char *command2[] = {"wc", NULL};
+
+					execvp(command2[0], command2);
+
+					perror("execvp failed");
+					exit(1);
+				}
+			}
+			close(fd[0]);
+			close(fd[1]);
+
+			waitpid(pid1, NULL, 0);
+			waitpid(pid2, NULL, 0);
 		}
 
 
