@@ -10,6 +10,11 @@ void freeHistory(char *history[], int historyCounter);
 void executeCommand(char **args);
 void executePipe(char **command1, char **command2); 
 
+
+/*TO DO
+	set dynamic memory for arrays, if more than 9 arguments, overflow happens. 
+
+*/
 int main(void)
 {
 
@@ -57,7 +62,7 @@ int main(void)
 		{
 			if (strcmp(args[i], "|") == 0)
 			{
-				pipeIndex = 1;
+				pipeIndex = i;
 				break;
 			}
 		}
