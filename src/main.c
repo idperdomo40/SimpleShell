@@ -8,7 +8,13 @@
 void addHistory(char *historyp[], int *historyCounter, char *command);
 void freeHistory(char *history[], int historyCounter);
 void executeCommand(char **args);
+void executePipe(char **command1, char **command2); 
 
+
+/*TO DO
+	set dynamic memory for arrays, if more than 9 arguments, overflow happens. 
+
+*/
 int main(void)
 {
 
@@ -49,6 +55,20 @@ int main(void)
 		args[index] = NULL;
 
 
+		//Pipe detection
+		int pipeIndex = -1;
+
+		for (int i = 0; args[i] != NULL; i++)
+		{
+			if (strcmp(args[i], "|") == 0)
+			{
+				pipeIndex = i;
+				break;
+			}
+		}
+
+
+		
 		if (args[0] == NULL)
 		{
 			continue;
@@ -63,6 +83,7 @@ int main(void)
 			running = 0;
 			continue;
 		}
+
 		else if (strcmp(args[0], "cd") == 0)
 		{
 			if (args[1] == NULL)
@@ -86,16 +107,49 @@ int main(void)
 
 			continue;
 		}
+
+		//if there is a "|" run pipes
+		else if (pipeIndex != -1)
+		{
+
+			char *command1[10];
+			char *command2[10];
+
+
+			//left side argument for pipes
+
+			for (int i = 0; i <pipeIndex; i++)
+			{
+				command1[i] = args[i];
+			}
+
+			command1[pipeIndex] = NULL;
+
+			//right side argument for pipes
+
+			int j = 0;
+
+			for (int i = pipeIndex + 1; args[i] != NULL; i++)
+			{
+				command2[j] = args[i];
+				j++;
+			}
+
+			command2[j] = NULL;
+
+			executePipe(command1, command2);
+		}
 		else
 		{
-			executeCommand(args);
+			executeCommand(args);  
+
 		}
 
 
 	}
 
 
-return 0;
+	return 0;
 }
 
 void addHistory(char *history[], int *historyCounter, char *command)
@@ -160,4 +214,56 @@ void executeCommand(char **args)
 	{
 		printf("Fork failed\n");
 	}
+}
+
+void executePipe(char **command1, char **command2)
+{
+	int fd[2];
+
+        if (pipe(fd) ==  -1)
+	{
+		perror("pipe failed");
+		return;
+	}
+
+	pid_t pid1 = fork();
+
+	pid_t pid2;
+
+	if (pid1 == 0)
+	{
+		dup2(fd[1], STDOUT_FILENO);
+
+		close(fd[0]);
+		close(fd[1]);
+
+
+		execvp(command1[0], command1);
+
+		perror("execvp failed");
+		exit(1);
+		}
+		else
+		{
+			pid2 = fork();
+
+			if (pid2 == 0)
+			{
+				dup2(fd[0], STDIN_FILENO);
+
+				close(fd[1]);
+				close(fd[0]);
+
+
+				execvp(command2[0], command2);
+
+				perror("execvp failed");
+				exit(1);
+			}
+		}
+		close(fd[0]);
+		close(fd[1]);
+
+		waitpid(pid1, NULL, 0);
+		waitpid(pid2, NULL, 0);
 }
