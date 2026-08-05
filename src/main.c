@@ -3,13 +3,20 @@
 #include <string.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <stdlib.h>
+
+void addHistory(char *historyp[], int *historyCounter, char *command);
+void freeHistory(char *history[], int historyCounter);
+void executeCommand(char **args);
 
 int main(void)
 {
 
 	char buffer[100];
 	int running = 1;
-
+	
+	char *history[10] = {NULL};
+	int historyCounter = 0;
 	while (running)
 	{
 
@@ -19,6 +26,9 @@ int main(void)
 
 		//removes newLine
 		buffer [strcspn(buffer, "\n")] = '\0';
+
+		//history method takes care of memory allocation
+		addHistory(history, &historyCounter, buffer);
 
 		//tokenize on space
 		char *token = strtok(buffer," ");
@@ -47,6 +57,9 @@ int main(void)
 
 		if (strcmp(args[0], "exit") == 0)
 		{
+
+			freeHistory(history, historyCounter);
+
 			running = 0;
 			continue;
 		}
@@ -64,28 +77,87 @@ int main(void)
 			continue;
 		}
 
-
-		pid_t pid = fork();
-
-		if (pid == 0)
+		else if(strcmp(args[0], "history") == 0)
 		{
-			//child process
+			for (int i = 0; i < historyCounter; i++)
+			{
+				printf("%d %s\n", i + 1, history[i]);
+			}
 
-			execvp(args[0], args);
-			perror("execvp failed");
-			return 1;
-		}
-		else if (pid >0)
-		{
-			//parent process waits for child
-			waitpid(pid, NULL, 0);
+			continue;
 		}
 		else
 		{
-			printf("Fork failed\n");
+			executeCommand(args);
 		}
+
+
 	}
 
 
 return 0;
+}
+
+void addHistory(char *history[], int *historyCounter, char *command)
+{
+	if (command[0] == '\0')
+	{
+		return;
+	}
+
+	if (strcmp(command, "history") == 0)
+	{
+		return;
+	}
+
+
+	if(*historyCounter < 10)
+	{
+		history[*historyCounter] = malloc(strlen(command) + 1);
+		strcpy(history[*historyCounter], command);
+		(*historyCounter)++;
+	}
+	else
+	{
+		free(history[0]);
+
+		for (int i = 0; i < 9; i++)
+		{
+			history[i] = history[i + 1];
+		}
+		history[9] = malloc(strlen(command) + 1);
+
+		strcpy(history[9], command);
+	}
+}
+
+void freeHistory(char *history[], int historyCounter)
+{
+	for (int i = 0; i < historyCounter; i++)
+	{
+		free(history[i]);
+	}
+}
+
+void executeCommand(char **args)
+{
+	pid_t pid = fork();
+
+	if (pid == 0)
+	{
+		//child process
+
+		execvp(args[0], args);
+		perror("execvp failed");
+		exit(1);
+	}
+	else if (pid >0)
+	{
+		//parent process waits for child
+		waitpid(pid, NULL, 0);
+	}
+	else
+	{
+		printf("Fork failed\n");
+	}
 }
